@@ -1,8 +1,8 @@
 # 中文图文检索学习实验室
 
-在本地 CPU 上探索中文图文检索的学习工具。
+在本地 CPU 上使用预训练 Chinese-CLIP 开展中文图文检索实验。
 
-**用真实图片比较人工描述匹配、预训练图文相似度和简单排除条件实验，检查排序、导出评估报告，并记录自己的观察。无需 GPU、付费 API 或模型训练。**
+**在 48 张图片的教学图库中，比较 TF-IDF 描述匹配、预训练 Chinese-CLIP 相似度与排除条件惩罚。通过本地网页检查排序、导出评估报告并记录学习笔记。**
 
 [English](README.md) | 中文
 
@@ -10,11 +10,11 @@
 
 ![16 条测试查询的实际 CPU 检索结果](docs/images/experiment-results.png)
 
-*来自已记录 CPU 实验的指标图：48 张图片、16 条测试查询、排除权重 0.4。这是实验结果图，不是网页界面截图。*
+*已记录的 CPU 评估：48 张图片、16 条测试查询，排除权重 0.4。*
 
 ![chinese-image-text-retrieval-lab](docs/images/cartoon-infographic.png)
 
-*项目概念流程示意，不是应用运行截图。*
+*项目概念流程示意。*
 
 ## 可以做什么
 
@@ -66,7 +66,7 @@ powershell -ExecutionPolicy Bypass -File scripts/setup.ps1
 排除实验：score = cosine(image, positive) − weight × cosine(image, negative)
 ```
 
-支持 **“杯子，不要红色”**、**“鸟，但不含蓝色”** 等格式；网页会显示实际解析的条件。这是已有思路的教学实现，不是原创算法，也不保证理解任意否定句。没有排除条件时，排除方法只使用正向查询。
+支持 **“杯子，不要红色”**、**“鸟，但不含蓝色”** 等格式；网页会显示实际解析的条件。教学实现对支持的排除句式施加相似度惩罚，具体查询表现见下方实验结果。没有排除条件时，排除方法只使用正向查询。
 
 模型沿用官方 52 个 token 的上下文，其中包含两个特殊 token。超过 50 个内容 token 会明确报错，不会静默截断。人工描述基线接受最多 300 字符。**相似度分数不是置信概率。**
 
@@ -84,7 +84,7 @@ powershell -ExecutionPolicy Bypass -File scripts/setup.ps1
 
 “椅子，不要坐垫”使无坐垫椅子升至第一；“杯子，不要碟子”仍将带碟子的杯子排在第一，而且 Recall@5 下降。成功与退步案例详见 [实验分析](docs/EXPERIMENT_RESULTS.md)。
 
-这些是小规模人工标注教学集上的描述性结果，图片以博物馆藏品和艺术作品为主，不是标准基准，也不能证明通用检索能力提升。人工描述基线获得人工文本，CLIP 获得图片，两者信息不同。报告中的计时复用缓存，不包含首次模型加载与建库，不是独立冷启动测量。
+这些描述性比较适用于固定的人工标注教学图库，图片以博物馆藏品和艺术作品为主；结果应结合该图库与标注解释。人工描述基线获得人工文本，CLIP 获得图片，两者信息不同。报告中的计时复用缓存，不包含首次模型加载与建库，不是独立冷启动测量。
 
 ### 重跑实验
 
@@ -118,7 +118,7 @@ node --check web/app.js
 .\.venv\Scripts\python.exe scripts/smoke_test.py
 ```
 
-冒烟测试结束后会恢复原有笔记。自动检查覆盖后端行为；**当前没有网页界面的视觉验收证据**。
+冒烟测试结束后会恢复原有笔记。自动检查覆盖后端行为，网页界面的视觉验收仍待完成。
 
 ## 文档
 
@@ -134,8 +134,8 @@ node --check web/app.js
 
 ## 来源与署名边界
 
-- **模型：**[Chinese-CLIP 官方实现](https://github.com/OFA-Sys/Chinese-CLIP)、[技术报告](https://arxiv.org/abs/2211.01335) 和 [官方 RN50 权重](https://huggingface.co/OFA-Sys/chinese-clip-rn50)。下载器固定 revision `717ba215769231e53b9b7c6b9d329b9cc5944418`，接收文件前核验官方 LFS SHA-256。项目使用预训练模型进行 CPU 推理，没有训练 CLIP。
+- **模型：**[Chinese-CLIP 官方实现](https://github.com/OFA-Sys/Chinese-CLIP)、[技术报告](https://arxiv.org/abs/2211.01335) 和 [官方 RN50 权重](https://huggingface.co/OFA-Sys/chinese-clip-rn50)。下载器固定 revision `717ba215769231e53b9b7c6b9d329b9cc5944418`，接收文件前核验官方 LFS SHA-256。项目使用官方预训练模型进行 CPU 推理。
 - **图片：**[Met Open Access](https://www.metmuseum.org/hubs/open-access)、[官方 API](https://metmuseum.github.io/) 与 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)。只收录明确标记为公有领域且提供官方开放图片地址的记录。中文标题与描述用于教学，不是博物馆官方译名。
-- **项目范围：**提供本地应用、评估工具和教学数据，不宣称原创检索方法，也不复现相关论文的完整实验。
+- **项目范围：**提供本地应用、评估工具和教学数据，在随附图库中比较描述匹配、预训练相似度与排除条件惩罚。
 
 模型权重不随仓库分发。模型与图像遵循各自来源的许可。

@@ -1,8 +1,8 @@
 # Chinese Image–Text Retrieval Lab
 
-A local CPU learning lab for Chinese image–text retrieval.
+Chinese image–text retrieval experiments with pretrained Chinese-CLIP on local CPU.
 
-**Compare caption matching, pretrained image–text similarity, and a simple exclusion-condition experiment on real images. Inspect rankings, export evaluation reports, and record your own observations without a GPU, paid API, or model training.**
+**Compare TF-IDF caption matching, pretrained Chinese-CLIP similarity and an exclusion-condition penalty on a 48-image teaching gallery. Inspect rankings in the local web app, export evaluation reports and record learning notes.**
 
 English | [中文](README_ZH.md)
 
@@ -10,11 +10,11 @@ English | [中文](README_ZH.md)
 
 ![Recorded CPU retrieval results on 16 test queries](docs/images/experiment-results.png)
 
-*Evaluation chart from the recorded CPU experiment: 48 images, 16 test queries, and exclusion weight 0.4. This is a results chart, not a screenshot of the web interface.*
+*Recorded CPU evaluation: 48 images, 16 test queries and exclusion weight 0.4.*
 
 ![chinese-image-text-retrieval-lab](docs/images/cartoon-infographic.png)
 
-*Conceptual workflow illustration, not an application screenshot.*
+*Conceptual workflow illustration.*
 
 ## What you can do
 
@@ -66,7 +66,7 @@ Original:  score = cosine(image, query)
 Exclusion: score = cosine(image, positive) − weight × cosine(image, negative)
 ```
 
-Supported exclusion forms include **“杯子，不要红色”** and **“鸟，但不含蓝色”**. The interface shows the conditions actually parsed. This is a teaching implementation of an existing idea, not an original algorithm or a guarantee of general negation understanding. Without an exclusion condition, the exclusion method uses the positive query alone.
+Supported exclusion forms include **“杯子，不要红色”** and **“鸟，但不含蓝色”**. The interface shows the conditions actually parsed. The teaching implementation applies a similarity penalty to supported exclusion patterns; the recorded results below show its query-level behavior. Without an exclusion condition, the exclusion method uses the positive query alone.
 
 The model keeps its official 52-token context, including two special tokens. More than 50 content tokens produces an explicit error rather than silent truncation. The caption baseline accepts up to 300 characters. **Similarity scores are not confidence probabilities.**
 
@@ -84,7 +84,7 @@ The exclusion method changed two test queries from an incorrect to a correct Top
 
 For “椅子，不要坐垫” (chair, without a cushion), the exclusion method moved an uncushioned chair to first place. For “杯子，不要碟子” (cup, without a saucer), a cup with a saucer remained first and Recall@5 decreased. See [the experiment analysis](docs/EXPERIMENT_RESULTS.md) for both improvements and regressions.
 
-These are descriptive results on a small, manually annotated teaching dataset of museum objects and artworks, not a standard benchmark or evidence of general retrieval improvement. The caption baseline receives human-written text, while CLIP receives images; their information differs. The recorded timings reuse caches and exclude initial model loading and indexing, so they are not independent cold-start measurements.
+These descriptive comparisons apply to the fixed, manually annotated teaching gallery of museum objects and artworks. Interpret them within this gallery and its annotations. The caption baseline receives human-written text, while CLIP receives images; their information differs. The recorded timings reuse caches and exclude initial model loading and indexing, so they are not independent cold-start measurements.
 
 ### Reproduce the experiment
 
@@ -118,7 +118,7 @@ With the local service running, check retrieval, report export, and note endpoin
 .\.venv\Scripts\python.exe scripts/smoke_test.py
 ```
 
-The smoke test restores the prior notes after testing. Automated checks cover backend behavior; **there is no recorded visual acceptance evidence for the web interface**.
+The smoke test restores the prior notes after testing. Automated checks cover backend behavior; visual acceptance of the web interface remains pending.
 
 ## Documentation
 
@@ -134,8 +134,8 @@ The main implementation is in `lab/`; `web/` contains the Chinese interface; `da
 
 ## Sources and attribution
 
-- **Model:** [Chinese-CLIP official implementation](https://github.com/OFA-Sys/Chinese-CLIP), [technical report](https://arxiv.org/abs/2211.01335), and [official RN50 weights](https://huggingface.co/OFA-Sys/chinese-clip-rn50). The downloader pins revision `717ba215769231e53b9b7c6b9d329b9cc5944418` and checks the official LFS SHA-256 before accepting the file. This project uses the pretrained model for CPU inference; it does not train CLIP.
+- **Model:** [Chinese-CLIP official implementation](https://github.com/OFA-Sys/Chinese-CLIP), [technical report](https://arxiv.org/abs/2211.01335), and [official RN50 weights](https://huggingface.co/OFA-Sys/chinese-clip-rn50). The downloader pins revision `717ba215769231e53b9b7c6b9d329b9cc5944418` and checks the official LFS SHA-256 before accepting the file. This project runs CPU inference with the official pretrained model.
 - **Images:** [The Met Open Access](https://www.metmuseum.org/hubs/open-access), [official API](https://metmuseum.github.io/), and [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Only records marked public domain with official open image URLs are included. Chinese titles and captions are teaching annotations, not official museum translations.
-- **Scope:** this repository supplies a local application, evaluation tools, and a teaching dataset. It does not claim an original retrieval method or reproduce the full experiments of related papers.
+- **Scope:** this repository supplies a local application, evaluation tools, and a teaching dataset. The experiments compare caption matching, pretrained similarity and an exclusion penalty on the included gallery.
 
 Model weights are not included in the repository. Models and images retain the licensing terms of their respective sources.
