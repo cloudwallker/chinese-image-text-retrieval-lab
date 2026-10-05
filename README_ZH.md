@@ -14,6 +14,8 @@
 
 ![chinese-image-text-retrieval-lab](docs/images/cartoon-infographic.png)
 
+*项目概念流程示意，不是应用运行截图。*
+
 ## 可以做什么
 
 - 使用预训练 Chinese-CLIP RN50，在 CPU 上用中文描述检索图片。
@@ -107,6 +109,8 @@ powershell -ExecutionPolicy Bypass -File scripts/setup.ps1
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 node --check web/app.js
 ```
+
+单元测试覆盖平方运算会令 float32 溢出的大数有限向量，检查归一化后仍保留方向、单位长度及 float32 输出，并保留原有微小向量拒绝规则。这些是数值回归检查；上面的已记录检索指标没有重新运行。
 
 本地服务运行时，可检查检索、报告导出和笔记接口：
 

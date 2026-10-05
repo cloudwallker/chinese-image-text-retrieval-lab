@@ -14,6 +14,8 @@ English | [中文](README_ZH.md)
 
 ![chinese-image-text-retrieval-lab](docs/images/cartoon-infographic.png)
 
+*Conceptual workflow illustration, not an application screenshot.*
+
 ## What you can do
 
 - Search with Chinese descriptions using pretrained Chinese-CLIP RN50 on CPU.
@@ -107,6 +109,8 @@ The full 32-query set has 16 validation and 16 test queries, both searching the 
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 node --check web/app.js
 ```
+
+The unit tests include large finite vectors whose squared float32 components overflow: normalization must retain their direction and unit length, return float32 values, and keep rejecting vectors below the existing minimum norm. These are numerical regression checks; the recorded retrieval metrics above have not been rerun.
 
 With the local service running, check retrieval, report export, and note endpoints:
 

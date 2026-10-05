@@ -7,10 +7,11 @@ def normalize(vectors):
     values = np.asarray(vectors, dtype=np.float32)
     if values.ndim not in (1, 2) or not np.isfinite(values).all():
         raise ValueError('向量必须是一维或二维有限数值数组')
-    norms = np.linalg.norm(values, axis=-1, keepdims=True)
-    if np.any(norms < 1e-12):
+    # Squaring finite float32 embeddings can overflow; accumulate in float64.
+    norms = np.linalg.norm(values.astype(np.float64), axis=-1, keepdims=True)
+    if np.any(norms < np.float32(1e-12)):
         raise ValueError('零向量无法计算余弦相似度')
-    return values / norms
+    return (values / norms).astype(np.float32)
 
 
 def rank_scores(ids, scores, top_k):

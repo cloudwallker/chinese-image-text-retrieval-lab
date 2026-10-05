@@ -16,6 +16,27 @@ class RetrievalTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             normalize([[float('nan'), 1.]])
 
+    def test_normalization_of_large_finite_vectors_keeps_unit_direction(self):
+        largest = np.finfo(np.float32).max
+        diagonal = 2 ** -.5
+        cases = [([1e30, 1e30], [diagonal, diagonal]),
+                 ([[1e30, -1e30], [largest, largest]],
+                  [[diagonal, -diagonal], [diagonal, diagonal]])]
+        for values, expected in cases:
+            with self.subTest(values=values):
+                normalized = normalize(values)
+                self.assertEqual(normalized.dtype, np.float32)
+                self.assertTrue(np.isfinite(normalized).all())
+                np.testing.assert_allclose(
+                    np.linalg.norm(normalized, axis=-1), 1., rtol=1e-6)
+                np.testing.assert_allclose(normalized, expected, rtol=1e-6)
+
+    def test_normalization_still_rejects_vectors_below_minimum_norm(self):
+        for values in ([1e-13, 0.], [[1., 0.], [1e-13, 0.]]):
+            with self.subTest(values=values), self.assertRaises(ValueError):
+                normalize(values)
+        np.testing.assert_allclose(normalize([1e-12, 0.]), [1., 0.])
+
     def test_rank_is_stable_and_never_invents_candidates(self):
         self.assertIsNotNone(rank_scores, '排序函数尚未实现')
         ranked = rank_scores(['a', 'b', 'c'], [.2, .8, .8], 2)
