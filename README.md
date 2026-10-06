@@ -1,5 +1,9 @@
 # Chinese Image–Text Retrieval Lab
 
+中文简介：本地中文图文检索学习实验室：比较真实模型与文本基线，运行对照实验并记录学习证据。界面提供可读的移动布局、键盘导航与本地任务反馈。
+
+English summary: A local Chinese image–text retrieval learning workspace with real model/baseline comparisons, experiment reports and learning notes. The interface supports readable mobile layouts, keyboard navigation and local task feedback.
+
 Chinese image–text retrieval experiments with pretrained Chinese-CLIP on local CPU.
 
 **Compare TF-IDF caption matching, pretrained Chinese-CLIP similarity and an exclusion-condition penalty on a 48-image teaching gallery. Inspect rankings in the local web app, export evaluation reports and record learning notes.**

@@ -160,7 +160,7 @@
     return card;
   }
 
-  function switchView(view) {
+  function switchView(view, {updateHistory = true, focusHeading = true, replaceHistory = false} = {}) {
     if (!["retrieval", "experiments", "notes"].includes(view)) view = "retrieval";
     const titles = {retrieval: "图文检索", experiments: "对照实验", notes: "学习笔记"};
     document.querySelectorAll(".view").forEach((section) => { section.hidden = section.id !== `view-${view}`; });
@@ -172,7 +172,15 @@
     });
     $("view-title").textContent = titles[view];
     document.title = `${titles[view]} · 本地学习实验室`;
-    if (window.location.hash !== `#${view}`) history.replaceState(null, "", `#${view}`);
+    if (updateHistory && window.location.hash !== `#${view}`) {
+      history[replaceHistory ? "replaceState" : "pushState"](null, "", `#${view}`);
+    }
+    if (focusHeading) {
+      const heading = $(`view-${view}`).querySelector("h1");
+      heading.setAttribute("tabindex", "-1");
+      heading.focus({preventScroll: true});
+      heading.scrollIntoView({block: "nearest"});
+    }
   }
 
   function selectedMethod() {
@@ -533,7 +541,7 @@
 
   function bindEvents() {
     document.querySelectorAll(".nav-item").forEach((button) => button.addEventListener("click", () => switchView(button.dataset.view)));
-    window.addEventListener("hashchange", () => switchView(window.location.hash.slice(1)));
+    window.addEventListener("hashchange", () => switchView(window.location.hash.slice(1), {updateHistory: false}));
     document.querySelectorAll("[data-example]").forEach((button) => button.addEventListener("click", () => {
       $("query").value = button.dataset.example;
       $("query-count").textContent = `${$("query").value.length} / 300`;
@@ -583,7 +591,7 @@
 
   async function initialize() {
     bindEvents();
-    switchView(window.location.hash.slice(1));
+    switchView(window.location.hash.slice(1), {replaceHistory: true, focusHeading: false});
     updateControls();
     $("image-grid").replaceChildren(...Array.from({length: 4}, () => element("div", "skeleton-card")));
     await Promise.allSettled([loadGallery(), loadNotes(), pollStatus()]);

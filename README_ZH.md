@@ -1,5 +1,9 @@
 # 中文图文检索学习实验室
 
+中文简介：本地中文图文检索学习实验室：比较真实模型与文本基线，运行对照实验并记录学习证据。界面提供可读的移动布局、键盘导航与本地任务反馈。
+
+English summary: A local Chinese image–text retrieval learning workspace with real model/baseline comparisons, experiment reports and learning notes. The interface supports readable mobile layouts, keyboard navigation and local task feedback.
+
 在本地 CPU 上使用预训练 Chinese-CLIP 开展中文图文检索实验。
 
 **在 48 张图片的教学图库中，比较 TF-IDF 描述匹配、预训练 Chinese-CLIP 相似度与排除条件惩罚。通过本地网页检查排序、导出评估报告并记录学习笔记。**
