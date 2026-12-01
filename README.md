@@ -143,3 +143,9 @@ The main implementation is in `lab/`; `web/` contains the Chinese interface; `da
 - **Scope:** this repository supplies a local application, evaluation tools, and a teaching dataset. The experiments compare caption matching, pretrained similarity and an exclusion penalty on the included gallery.
 
 Model weights are not included in the repository. Models and images retain the licensing terms of their respective sources.
+
+Save validation and test reports separately by passing an output path. Parent directories are created on demand.
+
+```sh
+python scripts/run_experiment.py --caption-only --split validation --output cache/validation/caption.json
+```

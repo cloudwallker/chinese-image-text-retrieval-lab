@@ -143,3 +143,9 @@ node --check web/app.js
 - **项目范围：**提供本地应用、评估工具和教学数据，在随附图库中比较描述匹配、预训练相似度与排除条件惩罚。
 
 模型权重不随仓库分发。模型与图像遵循各自来源的许可。
+
+可指定输出路径，分别保存不同数据划分或参数下的 JSON 实验报告。程序会创建所需的上级目录。
+
+```sh
+python scripts/run_experiment.py --caption-only --split validation --output cache/validation/caption.json
+```
