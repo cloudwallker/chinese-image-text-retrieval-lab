@@ -143,3 +143,7 @@ The main implementation is in `lab/`; `web/` contains the Chinese interface; `da
 - **Scope:** this repository supplies a local application, evaluation tools, and a teaching dataset. The experiments compare caption matching, pretrained similarity and an exclusion penalty on the included gallery.
 
 Model weights are not included in the repository. Models and images retain the licensing terms of their respective sources.
+
+## First relevant result
+
+Experiment reports include MRR@5 for each method and query category. A first relevant image ranked second contributes 0.5, while a query with no relevant image in the first five contributes zero. The dashboard and Markdown export show the per-query reciprocal rank.
