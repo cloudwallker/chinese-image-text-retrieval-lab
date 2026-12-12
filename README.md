@@ -161,3 +161,7 @@ Save validation and test reports separately by passing an output path. Parent di
 ```sh
 python scripts/run_experiment.py --caption-only --split validation --output cache/validation/caption.json
 ```
+
+## Filter scores in Python
+
+`rank_scores(ids, scores, 10, min_score=0.25)` in `lab.retrieval` returns up to ten matches at or above the cutoff, retaining gallery order on ties. Calibrate this similarity threshold for your embeddings.

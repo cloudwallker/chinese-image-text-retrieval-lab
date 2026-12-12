@@ -8,6 +8,17 @@ except ImportError:
 
 
 class RetrievalTests(unittest.TestCase):
+    def test_large_gallery_ties_and_score_floor(self):
+        scores = np.arange(2000) % 7
+        ids = list(range(len(scores)))
+        self.assertEqual([x['id'] for x in rank_scores(ids, scores, 10, min_score=6)],
+                         list(range(6, 76, 7)))
+        self.assertEqual(rank_scores(ids, scores, 10, min_score=7), [])
+        self.assertEqual(len(rank_scores([1, 2], [.1, .2], 5, min_score=.2)), 1)
+        for bad in (True, float('nan'), '1'):
+            with self.assertRaises(ValueError):
+                rank_scores(ids, scores, 1, min_score=bad)
+
     def test_normalization_preserves_direction_and_rejects_zero(self):
         self.assertIsNotNone(normalize, '归一化函数尚未实现')
         np.testing.assert_allclose(normalize([[3., 4.], [6., 8.]]), [[.6, .8], [.6, .8]])

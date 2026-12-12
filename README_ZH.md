@@ -161,3 +161,7 @@ node --check web/app.js
 ```sh
 python scripts/run_experiment.py --caption-only --split validation --output cache/validation/caption.json
 ```
+
+## 在 Python 中过滤低分结果
+
+`lab.retrieval` 的 `rank_scores(ids, scores, 10, min_score=0.25)` 最多返回十个达到阈值的结果，同分按图库顺序排列。相似度阈值需按模型校准，不代表概率。

@@ -14,13 +14,31 @@ def normalize(vectors):
     return (values / norms).astype(np.float32)
 
 
-def rank_scores(ids, scores, top_k):
+
+def _stable_top(row, k, cutoff):
+    # Preserve catalog order for ties at the selection boundary.
+    higher = np.flatnonzero(row > cutoff)
+    tied = np.flatnonzero(row == cutoff)[:k - len(higher)]
+    ids = np.concatenate((higher, tied))
+    return ids[np.argsort(-row[ids], kind="stable")]
+
+
+def rank_scores(ids, scores, top_k, *, min_score=None):
     values = np.asarray(scores, dtype=float)
     if values.shape != (len(ids),) or not np.isfinite(values).all():
         raise ValueError('分数必须与候选图片一一对应且为有限数值')
     if isinstance(top_k, bool) or not isinstance(top_k, int) or not 1 <= top_k <= 100:
         raise ValueError('top_k 必须为 1–100 的整数')
-    order = np.argsort(-values, kind='stable')[:top_k]
+    if min_score is not None and (isinstance(min_score, bool)
+                                  or not isinstance(min_score, (float, int))
+                                  or not np.isfinite(min_score)):
+        raise ValueError('最低分数必须为有限数值')
+    if len(values) > max(512, top_k * 4):
+        order = _stable_top(values, top_k, np.partition(values, -top_k)[-top_k])
+    else:
+        order = np.argsort(-values, kind='stable')[:top_k]
+    if min_score is not None:
+        order = order[values[order] >= min_score]
     return [{'id': ids[int(i)], 'score': float(values[i])} for i in order]
 
 
