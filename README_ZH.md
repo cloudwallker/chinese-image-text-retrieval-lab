@@ -155,3 +155,9 @@ node --check web/app.js
 ## 免模型排除检索
 
 选择“人工描述排除”（`caption_negative`），输入“杯子，不要红色”。滑块控制中文描述中排除词的扣分权重，调到零时只使用正向描述。所有图片仍可入选。该方法用于交互检索，原有人工描述基线和对照评估保持不变。
+
+可指定输出路径，分别保存不同数据划分或参数下的 JSON 实验报告。程序会创建所需的上级目录。
+
+```sh
+python scripts/run_experiment.py --caption-only --split validation --output cache/validation/caption.json
+```

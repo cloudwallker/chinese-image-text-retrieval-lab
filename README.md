@@ -155,3 +155,9 @@ If an image or gallery entry changes while the encoder runs, the rebuild stops a
 ## Model-free exclusion search
 
 Select 人工描述排除 (`caption_negative`) and try `杯子，不要红色`. The slider reduces scores for matches to the excluded terms in the Chinese descriptions. Zero weight uses the positive part alone. All candidates remain eligible. This interactive search leaves the existing baseline and evaluation reports unchanged.
+
+Save validation and test reports separately by passing an output path. Parent directories are created on demand.
+
+```sh
+python scripts/run_experiment.py --caption-only --split validation --output cache/validation/caption.json
+```
