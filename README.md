@@ -147,3 +147,7 @@ Model weights are not included in the repository. Models and images retain the l
 ## First relevant result
 
 Experiment reports include MRR@5 for each method and query category. A first relevant image ranked second contributes 0.5, while a query with no relevant image in the first five contributes zero. The dashboard and Markdown export show the per-query reciprocal rank.
+
+## Index consistency
+
+If an image or gallery entry changes while the encoder runs, the rebuild stops and preserves the previous cache. Model searches also check the current gallery manifest. Once edits are complete, prepare the index again before searching.
