@@ -200,7 +200,7 @@ class RetrievalEngine:
 
     def search(self, query, method='caption', top_k=5, negative_weight=.4):
         parsed = parse_negative(query)
-        if method not in ('caption', 'clip', 'negative'):
+        if method not in ('caption', 'caption_negative', 'clip', 'negative'):
             raise ValueError('未知检索方法')
         if not self.items:
             raise RuntimeError('图库为空，请准备演示数据')
@@ -209,6 +209,12 @@ class RetrievalEngine:
             if method == 'caption':
                 scores = self._caption_scores(query)
                 message = '基于人工中文描述的 TF-IDF 词项匹配；没有运行图像编码器。'
+            elif method == 'caption_negative':
+                scores = self._caption_scores(parsed['positive'])
+                if parsed['negative']:
+                    rejected = self._caption_scores(parsed['negative'])
+                    scores = combine_scores(scores, rejected, negative_weight)
+                message = '人工描述 TF-IDF 正向分数减去排除权重乘以排除项分数。只调整排序，不强制过滤图片。'
             else:
                 if not self.index_ready:
                     raise RuntimeError('图片向量索引未就绪，请先点击“准备模型与索引”。')

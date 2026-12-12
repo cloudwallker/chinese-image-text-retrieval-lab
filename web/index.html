@@ -52,6 +52,7 @@
               <p class="dataset-footnote">模型查询请用简短描述；超出模型长度会提示缩短，不会静默丢弃后面的条件。</p>
               <fieldset class="method-fieldset"><legend>检索方法</legend><div class="method-options">
                 <label class="method-card"><input type="radio" name="method" value="caption" checked><span class="radio-mark"></span><span class="method-copy"><strong>人工描述基线</strong><small>按图片的中文描述匹配</small></span><span class="method-tag">基础</span></label>
+                <label class="method-card"><input type="radio" name="method" value="caption_negative"><span class="radio-mark"></span><span class="method-copy"><strong>人工描述排除</strong><small>按描述降低排除项的排名</small></span><span class="method-tag">免模型</span></label>
                 <label class="method-card" id="method-clip-card"><input type="radio" name="method" value="clip"><span class="radio-mark"></span><span class="method-copy"><strong>原始图文相似度</strong><small>比较文字与图片的向量</small></span><span class="method-tag model-method-tag">需建库</span></label>
                 <label class="method-card" id="method-negative-card"><input type="radio" name="method" value="negative"><span class="radio-mark"></span><span class="method-copy"><strong>排除条件教学实验</strong><small>正向分数减去排除项分数</small></span><span class="method-tag model-method-tag">需建库</span></label>
               </div></fieldset>

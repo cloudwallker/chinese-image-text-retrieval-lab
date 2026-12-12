@@ -2,7 +2,7 @@
 
 (() => {
   const $ = (id) => document.getElementById(id);
-  const methodLabels = {caption: "人工描述基线", clip: "原始图文相似度", negative: "排除条件教学实验"};
+  const methodLabels = {caption: "人工描述基线", caption_negative: "人工描述排除", clip: "原始图文相似度", negative: "排除条件教学实验"};
   const state = {status: null, connected: false, gallery: [], galleryExpanded: false, lastSearch: null, report: null, searching: false, startingTask: false, pendingTask: "", taskStartedAt: null, notesDirty: false, savingNotes: false, reportLoading: false, pollTimer: null, toastTimer: null};
 
   function element(tag, className, text) {
@@ -183,6 +183,9 @@
     }
   }
 
+  const requiresIndex = (method) => ["clip", "negative"].includes(method);
+  const supportsExclusion = (method) => ["caption_negative", "negative"].includes(method);
+
   function selectedMethod() {
     return document.querySelector('input[name="method"]:checked').value;
   }
@@ -191,13 +194,13 @@
     const status = state.status;
     const busy = Boolean(status && status.busy) || state.startingTask || Boolean(state.pendingTask);
     const ready = Boolean(status && status.index_ready);
-    document.querySelectorAll('input[name="method"]').forEach((input) => { input.disabled = input.value !== "caption" && !ready; });
+    document.querySelectorAll('input[name="method"]').forEach((input) => { input.disabled = requiresIndex(input.value) && !ready; });
     document.querySelectorAll(".model-method-tag").forEach((tag) => {
       tag.textContent = ready ? status.model_ready ? "已就绪" : "缓存可用" : "需建库";
       tag.classList.toggle("available", ready);
     });
-    $("negative-control").hidden = selectedMethod() !== "negative";
-    $("search-button").disabled = state.searching || busy || !state.connected || (selectedMethod() !== "caption" && !ready);
+    $("negative-control").hidden = !supportsExclusion(selectedMethod());
+    $("search-button").disabled = state.searching || busy || !state.connected || (requiresIndex(selectedMethod()) && !ready);
     $("search-button").querySelector("span").textContent = state.searching ? "检索中…" : "开始检索";
     $("prepare-button").disabled = busy || state.searching || !state.connected;
     $("prepare-button").querySelector("span").textContent = busy && (state.pendingTask === "prepare" || status?.task === "prepare") ? "正在构建向量…" : ready ? "检查 / 重建向量" : "构建图片向量";
@@ -336,7 +339,7 @@
       $("gallery-empty").hidden = data.results.length > 0;
       $("gallery-empty").querySelector("h3").textContent = "没有返回结果";
       $("gallery-empty").querySelector("p").textContent = "请检查图库状态，或换一个更明确的描述。";
-      $("parsed-query").hidden = data.method !== "negative";
+      $("parsed-query").hidden = !supportsExclusion(data.method);
       $("positive-query").textContent = data.parsed?.positive || "（空）";
       $("negative-query").textContent = data.parsed?.negative || "（未提供）";
       const descriptions = {caption: "本次结果来自人工描述的词项匹配，没有进行图片向量编码。", clip: "本次使用真实 Chinese-CLIP 图文向量的余弦相似度。", negative: "本次使用正向分数减去排除权重 × 排除项分数。它是免训练的启发式教学实验。"};

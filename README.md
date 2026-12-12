@@ -151,3 +151,7 @@ Experiment reports include MRR@5 for each method and query category. A first rel
 ## Index consistency
 
 If an image or gallery entry changes while the encoder runs, the rebuild stops and preserves the previous cache. Model searches also check the current gallery manifest. Once edits are complete, prepare the index again before searching.
+
+## Model-free exclusion search
+
+Select 人工描述排除 (`caption_negative`) and try `杯子，不要红色`. The slider reduces scores for matches to the excluded terms in the Chinese descriptions. Zero weight uses the positive part alone. All candidates remain eligible. This interactive search leaves the existing baseline and evaluation reports unchanged.
