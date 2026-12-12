@@ -144,6 +144,18 @@ The main implementation is in `lab/`; `web/` contains the Chinese interface; `da
 
 Model weights are not included in the repository. Models and images retain the licensing terms of their respective sources.
 
+## First relevant result
+
+Experiment reports include MRR@5 for each method and query category. A first relevant image ranked second contributes 0.5, while a query with no relevant image in the first five contributes zero. The dashboard and Markdown export show the per-query reciprocal rank.
+
+## Index consistency
+
+If an image or gallery entry changes while the encoder runs, the rebuild stops and preserves the previous cache. Model searches also check the current gallery manifest. Once edits are complete, prepare the index again before searching.
+
+## Model-free exclusion search
+
+Select 人工描述排除 (`caption_negative`) and try `杯子，不要红色`. The slider reduces scores for matches to the excluded terms in the Chinese descriptions. Zero weight uses the positive part alone. All candidates remain eligible. This interactive search leaves the existing baseline and evaluation reports unchanged.
+
 Save validation and test reports separately by passing an output path. Parent directories are created on demand.
 
 ```sh

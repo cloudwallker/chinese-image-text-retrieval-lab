@@ -123,6 +123,8 @@ class RetrievalEngine:
         self._read_index()
 
     def _read_index(self):
+        self.index_ready = False
+        self.vectors = None
         location = self.root / 'cache/image_index.npz'
         if not self.items or not location.exists():
             return False
@@ -147,6 +149,9 @@ class RetrievalEngine:
 
     def prepare(self, progress=None):
         with self.lock:
+            # A failed rebuild must never expose vectors for the previous gallery.
+            self.index_ready = False
+            self.vectors = None
             self.items = load_gallery(self.root)
             if not self.items:
                 raise RuntimeError('没有演示图片，请先运行 scripts/prepare_gallery.py。')
@@ -157,18 +162,20 @@ class RetrievalEngine:
                 if progress:
                     progress(1., '已读取有效图片向量缓存，无需重复编码')
                 return
-            self.index_ready = False
+            initial_fingerprint = gallery_fingerprint(self.items, self.root, MODEL_REVISION)
             rows = []
             for count, item in enumerate(self.items, 1):
                 rows.append(encoder.encode_image(self.root / item['file']))
                 if progress:
                     progress(count / len(self.items), '编码图片 %d/%d：%s' % (count, len(self.items), item.get('title', item['id'])))
+            current = load_gallery(self.root)
+            if current != self.items or gallery_fingerprint(current, self.root, MODEL_REVISION) != initial_fingerprint:
+                raise RuntimeError('编码期间图库已变化，本次未保存缓存，请重新准备索引。')
             values = np.asarray(rows, dtype=np.float32)
             directory = self.root / 'cache'
             directory.mkdir(exist_ok=True)
             temporary = directory / 'image_index.tmp.npz'
-            np.savez_compressed(temporary, vectors=values,
-                                fingerprint=gallery_fingerprint(self.items, self.root, MODEL_REVISION))
+            np.savez_compressed(temporary, vectors=values, fingerprint=initial_fingerprint)
             temporary.replace(directory / 'image_index.npz')
             self.vectors = values
             self.index_ready = True
@@ -193,7 +200,7 @@ class RetrievalEngine:
 
     def search(self, query, method='caption', top_k=5, negative_weight=.4):
         parsed = parse_negative(query)
-        if method not in ('caption', 'clip', 'negative'):
+        if method not in ('caption', 'caption_negative', 'clip', 'negative'):
             raise ValueError('未知检索方法')
         if not self.items:
             raise RuntimeError('图库为空，请准备演示数据')
@@ -202,12 +209,21 @@ class RetrievalEngine:
             if method == 'caption':
                 scores = self._caption_scores(query)
                 message = '基于人工中文描述的 TF-IDF 词项匹配；没有运行图像编码器。'
+            elif method == 'caption_negative':
+                scores = self._caption_scores(parsed['positive'])
+                if parsed['negative']:
+                    rejected = self._caption_scores(parsed['negative'])
+                    scores = combine_scores(scores, rejected, negative_weight)
+                message = '人工描述 TF-IDF 正向分数减去排除权重乘以排除项分数。只调整排序，不强制过滤图片。'
             else:
                 if not self.index_ready:
                     raise RuntimeError('图片向量索引未就绪，请先点击“准备模型与索引”。')
                 # 每次真实模型检索验证图片指纹，避免图库变化后复用旧结果。
-                if not self._read_index():
+                if load_gallery(self.root) != self.items:
                     self.index_ready = False
+                    self.vectors = None
+                    raise RuntimeError('图库清单已变化，请重新准备索引。')
+                if not self._read_index():
                     raise RuntimeError('图库图片已变化，请重新准备索引。')
                 encoder = self._get_encoder()
                 if method == 'clip':

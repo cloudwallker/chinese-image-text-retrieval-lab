@@ -2,7 +2,7 @@
 
 (() => {
   const $ = (id) => document.getElementById(id);
-  const methodLabels = {caption: "人工描述基线", clip: "原始图文相似度", negative: "排除条件教学实验"};
+  const methodLabels = {caption: "人工描述基线", caption_negative: "人工描述排除", clip: "原始图文相似度", negative: "排除条件教学实验"};
   const state = {status: null, connected: false, gallery: [], galleryExpanded: false, lastSearch: null, report: null, searching: false, startingTask: false, pendingTask: "", taskStartedAt: null, notesDirty: false, savingNotes: false, reportLoading: false, pollTimer: null, toastTimer: null};
 
   function element(tag, className, text) {
@@ -183,6 +183,9 @@
     }
   }
 
+  const requiresIndex = (method) => ["clip", "negative"].includes(method);
+  const supportsExclusion = (method) => ["caption_negative", "negative"].includes(method);
+
   function selectedMethod() {
     return document.querySelector('input[name="method"]:checked').value;
   }
@@ -191,13 +194,13 @@
     const status = state.status;
     const busy = Boolean(status && status.busy) || state.startingTask || Boolean(state.pendingTask);
     const ready = Boolean(status && status.index_ready);
-    document.querySelectorAll('input[name="method"]').forEach((input) => { input.disabled = input.value !== "caption" && !ready; });
+    document.querySelectorAll('input[name="method"]').forEach((input) => { input.disabled = requiresIndex(input.value) && !ready; });
     document.querySelectorAll(".model-method-tag").forEach((tag) => {
       tag.textContent = ready ? status.model_ready ? "已就绪" : "缓存可用" : "需建库";
       tag.classList.toggle("available", ready);
     });
-    $("negative-control").hidden = selectedMethod() !== "negative";
-    $("search-button").disabled = state.searching || busy || !state.connected || (selectedMethod() !== "caption" && !ready);
+    $("negative-control").hidden = !supportsExclusion(selectedMethod());
+    $("search-button").disabled = state.searching || busy || !state.connected || (requiresIndex(selectedMethod()) && !ready);
     $("search-button").querySelector("span").textContent = state.searching ? "检索中…" : "开始检索";
     $("prepare-button").disabled = busy || state.searching || !state.connected;
     $("prepare-button").querySelector("span").textContent = busy && (state.pendingTask === "prepare" || status?.task === "prepare") ? "正在构建向量…" : ready ? "检查 / 重建向量" : "构建图片向量";
@@ -336,7 +339,7 @@
       $("gallery-empty").hidden = data.results.length > 0;
       $("gallery-empty").querySelector("h3").textContent = "没有返回结果";
       $("gallery-empty").querySelector("p").textContent = "请检查图库状态，或换一个更明确的描述。";
-      $("parsed-query").hidden = data.method !== "negative";
+      $("parsed-query").hidden = !supportsExclusion(data.method);
       $("positive-query").textContent = data.parsed?.positive || "（空）";
       $("negative-query").textContent = data.parsed?.negative || "（未提供）";
       const descriptions = {caption: "本次结果来自人工描述的词项匹配，没有进行图片向量编码。", clip: "本次使用真实 Chinese-CLIP 图文向量的余弦相似度。", negative: "本次使用正向分数减去排除权重 × 排除项分数。它是免训练的启发式教学实验。"};
@@ -398,7 +401,7 @@
       const name = element("td", "", method.label || methodLabels[method.method] || method.method);
       name.append(element("span", "method-table-label", method.method === "caption" ? "人工描述词项匹配" : method.method === "negative" ? "启发式教学方法 · 真实向量" : "真实图文向量"));
       row.append(name);
-      ["hit_at_1", "hit_at_5", "recall_at_5", "map_at_5"].forEach((key) => {
+      ["hit_at_1", "hit_at_5", "recall_at_5", "map_at_5", "mrr_at_5"].forEach((key) => {
         const cell = element("td", "", metric(method.metrics?.[key]));
         cell.title = `原始值：${method.metrics?.[key] ?? "未提供"}`;
         row.append(cell);
@@ -433,7 +436,7 @@
     const categories = Array.isArray(method?.categories) ? method.categories : [];
     $("categories-body").replaceChildren(...categories.map((category) => {
       const row = element("tr");
-      [category.category, category.count, metric(category.metrics?.hit_at_5), metric(category.metrics?.recall_at_5)].forEach((value) => row.append(element("td", "", value)));
+      [category.category, category.count, metric(category.metrics?.hit_at_5), metric(category.metrics?.recall_at_5), metric(category.metrics?.mrr_at_5)].forEach((value) => row.append(element("td", "", value)));
       return row;
     }));
     const rows = Array.isArray(method?.rows) ? method.rows : [];
@@ -446,7 +449,7 @@
       const content = element("div", "failure-content");
       const meta = element("p", "failure-meta");
       meta.append(element("strong", "", "标注正例："), document.createTextNode(Array.isArray(row.relevant_ids) ? row.relevant_ids.join("、") : "未提供"));
-      meta.append(element("br"), document.createTextNode(`Hit@1 ${metric(row.hit_at_1)} · Hit@5 ${metric(row.hit_at_5)} · Recall@5 ${metric(row.recall_at_5)} · AP@5 ${metric(row.map_at_5)}`));
+      meta.append(element("br"), document.createTextNode(`Hit@1 ${metric(row.hit_at_1)} · Hit@5 ${metric(row.hit_at_5)} · Recall@5 ${metric(row.recall_at_5)} · AP@5 ${metric(row.map_at_5)} · RR@5 ${metric(row.mrr_at_5)}`));
       const thumbnails = element("div", "failure-thumbnails");
       (Array.isArray(row.top_results) ? row.top_results.slice(0, 5) : []).forEach((item, index) => {
         const card = element("div", "failure-thumbnail");
@@ -485,18 +488,18 @@
   function reportMarkdown(report) {
     const lines = ["# 本地中文图文检索实验报告", "", `- 运行时间：${report.created_at || "未提供"}`, `- 完整图库：${report.gallery_count ?? "未提供"} 张`, `- 标注查询：${report.query_count ?? "未提供"} 条`, `- 查询划分：${report.split || "未提供"}`, `- 模型：${report.model || "未提供"}`, `- 排除权重：${report.negative_weight ?? "未提供"}`, "", "这是自建教学图库上的实际实验，不是论文标准基准；分数不是概率。", ""];
     if (Array.isArray(report.warnings) && report.warnings.length) lines.push("## 运行限制", "", ...report.warnings.map((warning) => `- ${warning}`), "");
-    lines.push("## 方法对比", "", "| 方法 | Hit@1 | Hit@5 | Recall@5 | mAP@5 | 耗时 |", "| --- | ---: | ---: | ---: | ---: | ---: |");
+    lines.push("## 方法对比", "", "| 方法 | Hit@1 | Hit@5 | Recall@5 | mAP@5 | MRR@5 | 耗时 |", "| --- | ---: | ---: | ---: | ---: | ---: | ---: |");
     (Array.isArray(report.methods) ? report.methods : []).forEach((method) => {
-      const values = [method.label || methodLabels[method.method] || method.method, ...["hit_at_1", "hit_at_5", "recall_at_5", "map_at_5"].map((key) => metric(method.metrics?.[key])), duration(method.elapsed_ms)];
+      const values = [method.label || methodLabels[method.method] || method.method, ...["hit_at_1", "hit_at_5", "recall_at_5", "map_at_5", "mrr_at_5"].map((key) => metric(method.metrics?.[key])), duration(method.elapsed_ms)];
       lines.push(`| ${values.map(mdCell).join(" | ")} |`);
     });
-    lines.push("", "Hit@K：前 K 项至少命中一个正例的查询比例。Recall@K：前 K 项覆盖的正例比例。mAP@K：考虑正例排名的平均检索质量。", "");
+    lines.push("", "Hit@K：前 K 项至少命中一个正例的查询比例。Recall@K：前 K 项覆盖的正例比例。mAP@K：考虑正例排名的平均检索质量。MRR@5：前五项内首个正例排名倒数的均值。", "");
     (Array.isArray(report.methods) ? report.methods : []).forEach((method) => {
-      lines.push(`## ${method.label || methodLabels[method.method] || method.method}`, "", "| 查询类型 | 数量 | Hit@5 | Recall@5 |", "| --- | ---: | ---: | ---: |");
-      (Array.isArray(method.categories) ? method.categories : []).forEach((category) => lines.push(`| ${[category.category, category.count, metric(category.metrics?.hit_at_5), metric(category.metrics?.recall_at_5)].map(mdCell).join(" | ")} |`));
-      lines.push("", "### 逐查询记录", "", "| ID | 查询 | 类型 | 标注正例 | 返回排序 | Hit@5 | Recall@5 | mAP@5 |", "| --- | --- | --- | --- | --- | ---: | ---: | ---: |");
+      lines.push(`## ${method.label || methodLabels[method.method] || method.method}`, "", "| 查询类型 | 数量 | Hit@5 | Recall@5 | MRR@5 |", "| --- | ---: | ---: | ---: | ---: |");
+      (Array.isArray(method.categories) ? method.categories : []).forEach((category) => lines.push(`| ${[category.category, category.count, metric(category.metrics?.hit_at_5), metric(category.metrics?.recall_at_5), metric(category.metrics?.mrr_at_5)].map(mdCell).join(" | ")} |`));
+      lines.push("", "### 逐查询记录", "", "| ID | 查询 | 类型 | 标注正例 | 返回排序 | Hit@5 | Recall@5 | AP@5 | RR@5 |", "| --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |");
       (Array.isArray(method.rows) ? method.rows : []).forEach((row) => {
-        const values = [row.id, row.text, row.category, Array.isArray(row.relevant_ids) ? row.relevant_ids.join(", ") : "", Array.isArray(row.ranked_ids) ? row.ranked_ids.join(", ") : "", metric(row.hit_at_5), metric(row.recall_at_5), metric(row.map_at_5)];
+        const values = [row.id, row.text, row.category, Array.isArray(row.relevant_ids) ? row.relevant_ids.join(", ") : "", Array.isArray(row.ranked_ids) ? row.ranked_ids.join(", ") : "", metric(row.hit_at_5), metric(row.recall_at_5), metric(row.map_at_5), metric(row.mrr_at_5)];
         lines.push(`| ${values.map(mdCell).join(" | ")} |`);
       });
       lines.push("");

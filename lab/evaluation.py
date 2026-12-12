@@ -14,13 +14,16 @@ def metrics(ranked_ids, relevant_ids, k):
     if not relevant:
         raise ValueError('每个查询至少需要一个正确答案')
     matches = 0
+    reciprocal_rank = 0.
     precision_sum = 0.
     for rank, image_id in enumerate(ranked_ids[:k], 1):
         if image_id in relevant:
+            if matches == 0:
+                reciprocal_rank = 1. / rank
             matches += 1
             precision_sum += matches / rank
     return {'hit': float(matches > 0), 'recall': matches / len(relevant),
-            'ap': precision_sum / min(k, len(relevant))}
+            'ap': precision_sum / min(k, len(relevant)), 'rr': reciprocal_rank}
 
 
 def validate_queries(queries, gallery_ids):
@@ -40,7 +43,7 @@ def validate_queries(queries, gallery_ids):
 
 
 def _average(rows):
-    keys = ('hit_at_1', 'hit_at_5', 'recall_at_5', 'map_at_5')
+    keys = ('hit_at_1', 'hit_at_5', 'recall_at_5', 'map_at_5', 'mrr_at_5')
     return {key: float(np.mean([r[key] for r in rows])) if rows else 0. for key in keys}
 
 
@@ -77,7 +80,7 @@ def evaluate(engine, queries, split='test', negative_weight=.4, progress=None, m
             row = {'id': query['id'], 'text': query['text'], 'category': query.get('category', 'other'),
                    'relevant_ids': query['relevant_ids'], 'ranked_ids': ranked,
                    'top_results': found['results'][:5], 'hit_at_1': one['hit'], 'hit_at_5': five['hit'],
-                   'recall_at_5': five['recall'], 'map_at_5': five['ap']}
+                   'recall_at_5': five['recall'], 'map_at_5': five['ap'], 'mrr_at_5': five['rr']}
             rows.append(row)
             groups[row['category']].append(row)
             completed += 1

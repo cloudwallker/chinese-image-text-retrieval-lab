@@ -47,7 +47,7 @@ def validate_search(body):
     k, weight = body.get('top_k', 5), body.get('negative_weight', .4)
     if not isinstance(query, str) or not query.strip() or len(query) > 300:
         raise ValueError('请输入 1–300 个字符的查询')
-    if method not in ('caption', 'clip', 'negative'):
+    if method not in ('caption', 'caption_negative', 'clip', 'negative'):
         raise ValueError('请选择有效检索方法')
     if isinstance(k, bool) or not isinstance(k, int) or not 1 <= k <= 100:
         raise ValueError('top_k 必须为 1–100 的整数')
