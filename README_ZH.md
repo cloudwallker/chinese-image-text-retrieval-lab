@@ -165,3 +165,7 @@ python scripts/run_experiment.py --caption-only --split validation --output cach
 ## 在 Python 中过滤低分结果
 
 `lab.retrieval` 的 `rank_scores(ids, scores, 10, min_score=0.25)` 最多返回十个达到阈值的结果，同分按图库顺序排列。相似度阈值需按模型校准，不代表概率。
+
+## 定位前五名未命中的查询
+
+实验 JSON 在每种方法下提供 `first_hit`，分别统计首位命中、第 2 至 5 名命中、更晚命中和完全未命中。`top_5_misses` 列出未进前五的查询编号、类别和首个相关结果的名次。空名次表示整个返回列表均未命中。该统计直接复用原排序结果。

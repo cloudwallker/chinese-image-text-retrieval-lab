@@ -165,3 +165,7 @@ python scripts/run_experiment.py --caption-only --split validation --output cach
 ## Filter scores in Python
 
 `rank_scores(ids, scores, 10, min_score=0.25)` in `lab.retrieval` returns up to ten matches at or above the cutoff, retaining gallery order on ties. Calibrate this similarity threshold for your embeddings.
+
+## Diagnose top-five misses
+
+Each method in the experiment JSON now includes `first_hit`. Counts separate first place, ranks 2–5, later hits and absent positives. Use `top_5_misses` to find the query ID, category and first relevant rank for each miss. A null rank means no relevant item appeared anywhere in the returned list. The analysis reuses the existing ranking.

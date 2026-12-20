@@ -7,6 +7,16 @@ except ImportError:
 
 
 class EvaluationTests(unittest.TestCase):
+    def test_first_hit_profile_uses_first_of_multiple_positives(self):
+        from lab.evaluation import first_hit_profile
+        rows = [dict(id=str(i), category="test", relevant_ids=["a", "b"], ranked_ids=list(seq))
+                for i, seq in enumerate(["ba", "1234a", "12345b", "123"])]
+        report = first_hit_profile(rows)
+        self.assertEqual(report["counts"], dict(rank_1=1, rank_2_to_5=1, beyond_5=1, not_found=1))
+        self.assertEqual(report["top_5_misses"], [
+            dict(id="2", category="test", first_rank=6),
+            dict(id="3", category="test", first_rank=None)])
+
     def test_multiple_positives_have_distinct_hit_recall_and_ap(self):
         self.assertIsNotNone(metrics, '指标函数尚未实现')
         result = metrics(['b', 'x', 'a'], ['a', 'b'], 3)

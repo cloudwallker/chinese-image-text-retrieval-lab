@@ -47,6 +47,26 @@ def _average(rows):
     return {key: float(np.mean([r[key] for r in rows])) if rows else 0. for key in keys}
 
 
+def first_hit_profile(rows):
+    """Summarize first relevant ranks without issuing more searches."""
+    buckets = {'rank_1': 0, 'rank_2_to_5': 0, 'beyond_5': 0, 'not_found': 0}
+    misses = []
+    for row in rows:
+        relevant = set(row['relevant_ids'])
+        rank = next((i for i, key in enumerate(row['ranked_ids'], 1) if key in relevant), None)
+        if rank is None:
+            buckets['not_found'] += 1
+        elif rank == 1:
+            buckets['rank_1'] += 1
+        elif rank <= 5:
+            buckets['rank_2_to_5'] += 1
+        else:
+            buckets['beyond_5'] += 1
+        if rank is None or rank > 5:
+            misses.append({'id': row['id'], 'first_rank': rank, 'category': row['category']})
+    return {'counts': buckets, 'top_5_misses': misses}
+
+
 def evaluate(engine, queries, split='test', negative_weight=.4, progress=None, methods=None):
     validate_queries(queries, [item['id'] for item in engine.items])
     selected = [q for q in queries if q['split'] == split]
@@ -89,5 +109,5 @@ def evaluate(engine, queries, split='test', negative_weight=.4, progress=None, m
         report['methods'].append({'method': method, 'label': labels[method], 'metrics': _average(rows),
                                   'elapsed_ms': (perf_counter() - start) * 1000,
                                   'categories': [{'category': cat, 'count': len(rs), 'metrics': _average(rs)} for cat, rs in groups.items()],
-                                  'rows': rows})
+                                  'first_hit': first_hit_profile(rows), 'rows': rows})
     return report
